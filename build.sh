@@ -378,6 +378,16 @@ for opt in "${OFFICIAL_OPTS[@]}"; do
 done
 log "gki_defconfig 已按官方清单开启 ${#OFFICIAL_OPTS[@]} 项"
 
+# ---- 开启 BTF（CONFIG_DEBUG_INFO_BTF）--------------------------------------
+# 5.10.226 的 AOSP gki_defconfig 只有 DEBUG_INFO=y / DEBUG_INFO_DWARF4=y，
+# 没有 CONFIG_DEBUG_INFO_BTF（原厂内核 /sys/kernel/btf/vmlinux 也不存在）。
+# 注意：原脚本在编译失败时会自动关掉 DEBUG_INFO/BTF 重试一次，那会静默编出
+# 一个没有 BTF 的“成功”内核；本补丁同时移除了那个降级分支。
+for opt in CONFIG_DEBUG_INFO CONFIG_DEBUG_INFO_DWARF4 CONFIG_DEBUG_INFO_BTF; do
+  set_opt_in_defconfig "$opt" y
+done
+log "已请求 BTF：DEBUG_INFO + DEBUG_INFO_DWARF4 + DEBUG_INFO_BTF"
+
 # vermagic 对齐（官方文档没写这条，因为它假定你用 AOSP 构建系统，LOCALVERSION
 # 由构建系统注入；我们用裸 make，必须显式设，否则 608 个原厂模块 vermagic 对不上
 # → 开机循环。实测 run #18 用此法编出的 kernel.release 与原厂逐字节一致）
@@ -420,6 +430,21 @@ if grep -qx 'CONFIG_WERROR=y' "$OUT/.config"; then
   die "CONFIG_WERROR 关闭失败，仍为 y（被其他选项 select）。-Werror 会生效导致编译失败，需进一步处理。"
 fi
 log "CONFIG_WERROR 已关闭 ✓"
+
+# ---- BTF 配置校验 ----------------------------------------------------------
+# BTF 需要 DEBUG_INFO=y 且不能有 SPLIT/REDUCED；依赖不满足时 Kconfig 会静默
+# 关掉 DEBUG_INFO_BTF，所以这里必须在编译前断言，避免白等几十分钟。
+BTF_BAD=""
+for opt in CONFIG_DEBUG_INFO CONFIG_DEBUG_INFO_DWARF4 CONFIG_DEBUG_INFO_BTF; do
+  grep -qx "$opt=y" "$OUT/.config" || BTF_BAD="$BTF_BAD $opt"
+done
+for opt in CONFIG_DEBUG_INFO_SPLIT CONFIG_DEBUG_INFO_REDUCED; do
+  if grep -qx "$opt=y" "$OUT/.config"; then
+    BTF_BAD="$BTF_BAD $opt(必须为n)"
+  fi
+done
+[ -z "$BTF_BAD" ] || die "BTF 配置未生效:$BTF_BAD（检查 Kconfig 依赖 / gki_defconfig）"
+log "BTF 配置校验通过 ✓（DEBUG_INFO / DWARF4 / DEBUG_INFO_BTF 均为 y）"
 
 # --------------------------- 5. 配置校验 ------------------------------------
 log "校验 Droidspaces 必需项（官方 GKI 清单）"
@@ -574,22 +599,13 @@ trap on_err ERR
 
 if [ "$RC" -ne 0 ] || [ ! -f "$IMG" ]; then
   warn "首次编译失败（rc=$RC / Image.gz 存在=$([ -f "$IMG" ] && echo yes || echo no)）"
-  # 只有确实跟 BTF/pahole 有关才值得重编一次；否则改配置要全量重编，白等几十分钟。
+  # 不要静默关掉 BTF 重试：那样会编出一个没有 BTF 的“成功”内核。
+  # 如果日志确实指向 pahole/BTF，直接失败并保留日志（见 build.log / errors.txt）。
   # 注意别用裸 "BTF" 匹配 —— 日志里 kernel/bpf/btf.o 这种路径到处都是。
   if grep -aqE 'pahole|DEBUG_INFO_BTF|vmlinux\.btf' "$LOG"; then
-    warn "日志里出现 BTF/pahole 字样，关闭 DEBUG_INFO / BTF 后重试"
-    for opt in DEBUG_INFO_BTF MODULES_DEBUG_INFO_BTF DEBUG_INFO_BTF_MODULES DEBUG_INFO; do
-      "$KERNEL_DIR/scripts/config" --file "$OUT/.config" -d "$opt" 2>/dev/null || true
-    done
-    make ARCH=arm64 O="$OUT" olddefconfig >/dev/null 2>&1 || true
-    trap '' ERR
-    set +e
-    run_build
-    RC=$?
-    set -e
-    trap on_err ERR
+    die "BTF 生成失败（日志含 pahole/DEBUG_INFO_BTF 字样）。已禁用自动降级；请查看 build.log 并修复 pahole/依赖后重跑。"
   else
-    warn "与 BTF 无关，跳过重试直接报错"
+    warn "与 BTF 无关，直接报错（跳过关 BTF 重试）"
   fi
 fi
 
@@ -600,9 +616,19 @@ fi
 gzip -t "$IMG" || die "Image.gz 不是合法的 gzip 文件"
 log "Image.gz 生成成功（$(du -h "$IMG" | cut -f1)）"
 
+# ---- BTF 产物校验（.BTF 段在 vmlinux 里；Image/Image.gz 是 raw 镜像，不能直接 readelf）
+if ! readelf -S "$OUT/vmlinux" 2>/dev/null | grep -qE '\.BTF[[:space:]]'; then
+  show_build_errors "$LOG"
+  die "编译成功但 vmlinux 中没有 .BTF 段 —— BTF 没有生成，拒绝出包"
+fi
+BTF_LINE="$(readelf -SW "$OUT/vmlinux" 2>/dev/null | grep -E ' \.BTF ' | head -1 || true)"
+log "BTF 校验通过：$BTF_LINE"
+
 # --------------------------- 7. 收集产物 ------------------------------------
 rm -rf "$ART" && mkdir -p "$ART"
 cp -f "$IMG" "$ART/Image.gz"
+# ksud boot-patch -k 需要未压缩的 Image（-k 时不能同时用 -m/-i，会自动注入内置 LKM）
+gzip -dc "$IMG" > "$ART/Image" || die "Image.gz 解压失败"
 
 # 验证版本串（kernel.release 就是 vermagic 里的版本部分，必须与原厂一致）
 KR="$(cat "$OUT/include/config/kernel.release" 2>/dev/null || true)"
@@ -627,6 +653,7 @@ IMAGE_SHA="$(sha256sum "$ART/Image.gz" | cut -d' ' -f1)"
   echo "clang=$CLANG_VER"
   echo "clang_target=$TARGET_TRIPLE"
   echo "lld=$LLD_VER"
+  echo "btf=yes"
   echo "image_sha256=$IMAGE_SHA"
   echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$ART/BUILD-INFO.txt"
