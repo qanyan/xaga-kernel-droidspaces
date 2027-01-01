@@ -1,6 +1,0 @@
-== kernel.release ==
-
-== Linux version ==
-Linux version %s (%s)
-== .BTF ==
-absent
