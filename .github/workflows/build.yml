@@ -59,7 +59,7 @@ jobs:
           STAGE="${STAGE_INPUT:-$(cat configs/stage 2>/dev/null | tr -d '[:space:]')}"
           STAGE="${STAGE:-M1}"
           echo "本次阶段: STAGE=$STAGE"
-          # 注意：GitHub 连接器/API 写入的文件没有可执行位（mode 644），必须用 bash 显式调用
+          # 注意：GitHub 连接器/API 写入的文件没有可执行位（mode 100644），必须用 bash 显式调用
           STAGE="$STAGE" bash ./build.sh
           echo "STAGE=$STAGE" > ci-out/.stage
 
@@ -75,23 +75,45 @@ jobs:
       - name: 回传校验数据到 ci-artifacts 分支
         if: always()
         run: |
-          set -e
+          set -uo pipefail
           mkdir -p ci-out
           [ -n "$(ls -A ci-out 2>/dev/null)" ] || echo "empty ci-out（build.sh 未产出）" > ci-out/result.txt
           rm -rf .ciwork && mkdir .ciwork && cd .ciwork
           git init -q
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-          if git fetch -q --depth 1 origin ci-artifacts 2>/dev/null; then
-            git checkout -q FETCH_HEAD
+          if git fetch --depth 1 origin ci-artifacts 2>&1 && git checkout -q FETCH_HEAD; then
+            echo "fetched ci-artifacts 基线: $(git log --oneline -1)"
+          else
+            echo "ci-artifacts 尚不可用，按空分支处理"
           fi
           mkdir -p "runs/${{ github.run_number }}"
           cp -f ../ci-out/* "runs/${{ github.run_number }}/" 2>/dev/null || true
-          # 只保留最近 3 次 run 的校验数据，避免分支无限膨胀
-          ls -1dt runs/* 2>/dev/null | tail -n +4 | xargs -r rm -rf
+          # 只保留 run_number 最大的 3 次：按数字排序（不能按 mtime —— checkout 后各目录 mtime 相同，
+          # 会把刚创建的本次 run 目录误删，导致无内容可提交）
+          ls -1d runs/* 2>/dev/null | awk -F/ '{print $2"\t"$0}' | sort -k1,1n | head -n -3 | cut -f2 | xargs -r rm -rf
+          echo "保留的 runs:"; ls -1 runs 2>/dev/null || true
           git add -A
           git -c user.email=github-actions@github.com -c user.name=github-actions \
-              commit -q -m "ci: xaga kernel build run ${{ github.run_number }}" || true
-          git push -q origin HEAD:ci-artifacts
+              commit -m "ci: xaga kernel build run ${{ github.run_number }}" || echo "no changes to commit"
+          git push origin HEAD:ci-artifacts 2>&1 || { echo "::error::ci-artifacts push failed"; exit 1; }
+
+      - name: 发布到 release 资产（kmi-latest，可匿名下载）
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          gh release view kmi-latest >/dev/null 2>&1 || \
+            gh release create kmi-latest --prerelease --title "kmi 最新构建（滚动覆盖）" \
+              --notes "由 GitHub Actions 自动覆盖更新，包含 Image / Image.gz / AnyKernel zip / 校验数据"
+          for f in artifacts/* ci-out/*; do
+            [ -f "$f" ] || continue
+            sz=$(stat -c%s "$f")
+            if [ "$sz" -lt 1500000000 ]; then
+              gh release upload kmi-latest "$f" --clobber 2>&1 || echo "upload failed: $f"
+            fi
+          done
+          gh release view kmi-latest --json assets --jq '.assets[] | "\(.name) \(.size)"' 2>/dev/null || true
 
       - name: 上传产物
         if: always()
