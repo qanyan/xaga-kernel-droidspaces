@@ -154,6 +154,26 @@ sed -i '/^arch\/arm64\/boot\/Image\.lz4$/d' "$WORK/common/build.config.gki.aarch
 sed -i 's/^MODULES_ORDER=.*/MODULES_ORDER=/' "$WORK/common/build.config.gki.aarch64"
 # 限制并行度到 2（build.sh 内部默认 MAKEFLAGS="-j$(nproc)"，4 路 clang + full LTO 容易 OOM）
 sed -i 's/-j$(nproc)/-j2/' "$WORK/build/build.sh"
+
+# 只编 Image（不编 modules）时，5.10 不会生成 Module.symvers，只会生成 vmlinux.symvers；
+# 而官方 build.sh 末尾的 KMI 严格比对读的是 Module.symvers。这里在比对前回退拷贝一份，
+# 保证比对对象还是 vmlinux 的导出符号，KMI 检查依旧有效。
+python3 - "$WORK/build/build.sh" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+anchor = '''  echo " Comparing the KMI and the symbol lists:"
+  set -x
+  ${ROOT_DIR}/build/abi/compare_to_symbol_list "${OUT_DIR}/Module.symvers"'''
+rep = '''  echo " Comparing the KMI and the symbol lists:"
+  # 只编 Image 时没有 Module.symvers，用 vmlinux.symvers 顶替后再比对
+  [ -f "${OUT_DIR}/Module.symvers" ] || [ ! -f "${OUT_DIR}/vmlinux.symvers" ] || cp -f "${OUT_DIR}/vmlinux.symvers" "${OUT_DIR}/Module.symvers"
+  set -x
+  ${ROOT_DIR}/build/abi/compare_to_symbol_list "${OUT_DIR}/Module.symvers"'''
+assert anchor in s, 'compare_to_symbol_list anchor not found'
+open(p, 'w').write(s.replace(anchor, rep, 1))
+print('patched build/build.sh: Module.symvers fallback')
+PY
 grep -n "MAKE_GOALS\|IN_KERNEL_MODULES\|MAKEFLAGS=" "$WORK/common/build.config.common" "$WORK/common/build.config.aarch64" "$WORK/common/build.config.gki.aarch64" 2>/dev/null | head -20 || true
 
 # -----------------------------------------------------------------------------
