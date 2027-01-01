@@ -51,17 +51,21 @@ jobs:
           free -h
           df -h /
 
-      - name: 安装 pahole 1.25（jammy 自带 dwarves 1.22 会生成海量重复类型，BTF 膨胀到 ~150MB）
+      - name: 源码编译 pahole 1.31（AOSP 预置 pahole 1.19 无法正确转码 5.10 LTO 的 DWARF）
         run: |
-          # jammy 自带 dwarves 1.22 对 clang12+LTO 的 DWARF 处理有缺陷：
-          #   - 刷屏上千万行 "couldn't find 0x... type for 0x..."
-          #   - 每个编译单元的 path/file/task_struct 等都各留一份 → BTF ~150MB → Image 194MB（装不进 boot）
-          # 换成 Ubuntu 官方给 jammy 回移的 pahole 1.25（依赖 libc6/libdw1/libelf1/zlib1g，均已装）
-          curl -fsSL -o /tmp/pahole.deb \
-            "http://mirrors.kernel.org/ubuntu/pool/universe/d/dwarves/pahole_1.25-0ubuntu1~22.04.2_amd64.deb"
-          sudo mkdir -p /opt/pahole
-          sudo dpkg-deb -x /tmp/pahole.deb /opt/pahole
-          sudo ln -sf /opt/pahole/usr/bin/pahole /usr/local/bin/pahole
+          # android12-5.10 的预置 pahole(1.19) 对 clang12 LTO DWARF 会刷上千万行
+          # "couldn't find 0x... type for 0x..."，并把 BTF 撑到 ~150MB（Image 194MB，装不进 boot）。
+          # 社区（WildKernels android12-5.10 BTF action）的验证做法：源码编译 pahole 1.31。
+          sudo apt-get install -y -q cmake gcc libdw-dev libelf-dev zlib1g-dev
+          git clone --depth 1 --branch v1.31 https://github.com/acmel/dwarves.git "$HOME/dwarves"
+          mkdir -p "$HOME/dwarves/build"
+          cd "$HOME/dwarves/build"
+          # Release 模式（默认 Debug 会 -Werror，新 GCC 下 bundled libbpf 过不了）
+          cmake -D__LIB=lib -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release ..
+          make -j"$(nproc)" pahole
+          sudo make install
+          sudo ldconfig
+          command -v pahole
           pahole --version
 
       - name: 编译（STAGE = M1/M2）

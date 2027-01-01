@@ -287,6 +287,31 @@ else
 fi
 log "clang: $(clang --version | head -1)"
 
+# ---- 替换 build-tools 预置 pahole ------------------------------------------
+# AOSP manifest 的 kernel/prebuilts/build-tools 里自带一个 pahole（很旧，1.19），
+# 且 _setup_env.sh 会把这个目录放到 PATH 最前面 —— 所以系统里装 1.22/1.25 都没用，
+# 真正跑的仍是那个预置版本。它对 5.10 + LTO 的 DWARF 会：
+#   - 刷上千万行 "couldn't find 0x... type for 0x..."（build.log 撑到 800MB）
+#   - 类型解析错位 → 每个编译单元的 task_struct/path/file 都留一份 → BTF ~150MB → Image 194MB
+# 解决：workflow 里源码编译 pahole 1.31 到 /usr/local/bin，这里把预置 pahole 换成
+# 指向它的 wrapper，并显式带上 skip 标志（enum64/decl_tag/type_tag 5.10 不支持）。
+if [ -x /usr/local/bin/pahole ]; then
+  PAHOLE_REAL=/usr/local/bin/pahole   # workflow 源码编译安装的 1.31
+else
+  PAHOLE_REAL="$(command -v pahole || true)"
+fi
+if [ -n "$PAHOLE_REAL" ]; then
+  # 预置 pahole 的具体位置随 manifest 变化（build/build-tools/path/... 或 prebuilts/...），直接全盘扫
+  while IFS= read -r cand; do
+    [ -n "$cand" ] || continue
+    rm -f "$cand"
+    printf '#!/bin/sh\nexec %s --skip_encoding_btf_enum64 --skip_encoding_btf_decl_tag --skip_encoding_btf_type_tag "$@"\n' "$PAHOLE_REAL" > "$cand"
+    chmod +x "$cand"
+    log "已替换预置 pahole: $cand -> $PAHOLE_REAL"
+  done < <(find "$WORK/build" "$WORK/prebuilts" "$WORK/prebuilts-master" -maxdepth 7 -name pahole \( -type f -o -type l \) 2>/dev/null || true)
+fi
+log "pahole 将使用: $PAHOLE_REAL ($("$PAHOLE_REAL" --version 2>&1 || true))"
+
 # -----------------------------------------------------------------------------
 # 5. 构建（AOSP 官方 build.sh：自动生成 abi_symbollist.raw / TRIM 白名单 / KMI 校验）
 # -----------------------------------------------------------------------------
