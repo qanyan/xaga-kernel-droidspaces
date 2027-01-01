@@ -1,0 +1,20 @@
+
+[1;36m==> [05:53:35] 阶段 = M1（目标版本串 5.10.226-android12-9-00047-g4968e29b7f92-ab12786767）[0m
+
+[1;36m==> [05:53:35] repo init（manifest 分支 common-android12-5.10-2024-11）[0m
+
+repo has been initialized in /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work
+精简 manifest: .repo/manifests/default.xml
+
+[1;36m==> [05:53:37] repo sync（首次约 5–15 分钟）[0m
+
+[1;36m==> [05:53:37] repo sync 第 1 次[0m
+error: in `sync -c --force-sync --no-clone-bundle --no-tags -j4`: error parsing manifest /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/.repo/manifests/default.xml: mismatched tag: line 13, column 4
+
+[1;36m==> [05:53:52] repo sync 第 2 次[0m
+error: in `sync -c --force-sync --no-clone-bundle --no-tags -j4`: error parsing manifest /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/.repo/manifests/default.xml: mismatched tag: line 13, column 4
+
+[1;36m==> [05:54:07] repo sync 第 3 次[0m
+error: in `sync -c --force-sync --no-clone-bundle --no-tags -j4`: error parsing manifest /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/.repo/manifests/default.xml: mismatched tag: line 13, column 4
+
+[1;31m[FAIL] repo sync 失败[0m
