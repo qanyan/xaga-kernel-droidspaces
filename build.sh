@@ -208,9 +208,12 @@ export BUILD_NUMBER="$BUILD_NUMBER"
 #   - 原厂白名单比 AOSP 公开 KMI 列表大（还含 vendor_boot 模块所需 + 标准导出），
 #     裁剪会漏掉 prepare_creds 等 87 个 KSU 符号和 274 个厂商模块符号
 #   - 关掉后 AOSP 源码中所有 EXPORT_SYMBOL 全部保留（原厂导出集合的超集）
+# HERMETIC_TOOLCHAIN=0：官方默认 hermetic 模式会把 PATH 限制为只有 bash/git/perl/sh/tar
+#   + prebuilt，没有 /usr/bin/printf，也没有系统 libelf 头；M2 开 BTF 后 libbpf 特征检测
+#   需要 printf 与系统 libelf/zlib 开发包（workflow 已安装 libelf-dev zlib1g-dev）
 set +e
 BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full \
-  TRIM_NONLISTED_KMI=0 KMI_SYMBOL_LIST_STRICT_MODE=0 \
+  HERMETIC_TOOLCHAIN=0 TRIM_NONLISTED_KMI=0 KMI_SYMBOL_LIST_STRICT_MODE=0 \
   build/build.sh
 RC=$?
 set -e
@@ -233,7 +236,7 @@ CFG_OUT="$(find "$WORK/out" -maxdepth 3 -path '*/common/.config' | head -1)"
 SYMVERS="$(find "$WORK/out" -maxdepth 3 -name 'vmlinux.symvers' | head -1)"
 [ -n "$SYMVERS" ] || SYMVERS="$(find "$WORK/out" -name 'Module.symvers' | head -1)"
 [ -n "$SYMVERS" ] || die "找不到 vmlinux.symvers/Module.symvers"
-KREL_SRC="$(find "$WORK/out" -maxdepth 4 -name kernel.release | head -1)"
+KREL_SRC="$(find "$WORK/out" -maxdepth 6 -name kernel.release | head -1)"
 
 log "dist 产物："
 ls -lh "$DIST" | head -30
@@ -245,7 +248,7 @@ log "kernel.release = $(cat "$KREL_SRC" 2>/dev/null || echo '?')"
   cat "$KREL_SRC" 2>/dev/null || true
   echo
   echo "== Linux version =="
-  strings "$DIST/Image" 2>/dev/null | grep -m1 '^Linux version ' || true
+  strings "$DIST/Image" 2>/dev/null | grep -m1 '^Linux version 5\.10\.' || true
   echo "== .BTF =="
   if readelf -S -W "$DIST/vmlinux" 2>/dev/null | grep -q '] .BTF '; then echo "present"; else echo "absent"; fi
 } > "$CIOUT/selfcheck.txt"
