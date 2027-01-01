@@ -51,6 +51,19 @@ jobs:
           free -h
           df -h /
 
+      - name: 安装 pahole 1.25（jammy 自带 dwarves 1.22 会生成海量重复类型，BTF 膨胀到 ~150MB）
+        run: |
+          # jammy 自带 dwarves 1.22 对 clang12+LTO 的 DWARF 处理有缺陷：
+          #   - 刷屏上千万行 "couldn't find 0x... type for 0x..."
+          #   - 每个编译单元的 path/file/task_struct 等都各留一份 → BTF ~150MB → Image 194MB（装不进 boot）
+          # 换成 Ubuntu 官方给 jammy 回移的 pahole 1.25（依赖 libc6/libdw1/libelf1/zlib1g，均已装）
+          curl -fsSL -o /tmp/pahole.deb \
+            "http://mirrors.kernel.org/ubuntu/pool/universe/d/dwarves/pahole_1.25-0ubuntu1~22.04.2_amd64.deb"
+          sudo mkdir -p /opt/pahole
+          sudo dpkg-deb -x /tmp/pahole.deb /opt/pahole
+          sudo ln -sf /opt/pahole/usr/bin/pahole /usr/local/bin/pahole
+          pahole --version
+
       - name: 编译（STAGE = M1/M2）
         env:
           STAGE_INPUT: ${{ github.event.inputs.stage }}
