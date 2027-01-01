@@ -152,6 +152,75 @@ sed -i '/^modules$/d' "$WORK/common/build.config.aarch64"
 sed -i '/^Image\.lz4$/d' "$WORK/common/build.config.gki.aarch64"
 sed -i '/^arch\/arm64\/boot\/Image\.lz4$/d' "$WORK/common/build.config.gki.aarch64"
 sed -i 's/^MODULES_ORDER=.*/MODULES_ORDER=/' "$WORK/common/build.config.gki.aarch64"
+
+# ---- 回移上游 6720869：resolve_btfids 允许同名重复类型（5.10 稳定分支未回合）----
+# 否则 M2 开 BTF 时 `BTFIDS vmlinux` 会报 "FAILED unresolved symbol xdp_buff"
+# （KernelCI 在 5.10 GKI 上同样命中；多个同名 struct 时保留较低 ID 并打印 WARN）
+python3 - "$WORK/common/tools/bpf/resolve_btfids/main.c" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+
+# 1) 增加 pr_info 宏
+a1 = '''#define pr_err(fmt, ...) \\
+\teprintf(0, verbose, pr_fmt(fmt), ##__VA_ARGS__)
+
+static bool is_btf_id(const char *name)'''
+b1 = '''#define pr_err(fmt, ...) \\
+\teprintf(0, verbose, pr_fmt(fmt), ##__VA_ARGS__)
+#define pr_info(fmt, ...) \\
+\teprintf(0, verbose, pr_fmt(fmt), ##__VA_ARGS__)
+
+static bool is_btf_id(const char *name)'''
+assert a1 in s, 'anchor1 not found'
+s = s.replace(a1, b1, 1)
+
+# 2) nr 改名 nr_types（避免与外层变量混淆）
+a2 = '''\t__u32 nr;
+
+\tbtf = btf__parse(obj->btf ?: obj->path, NULL);'''
+b2 = '''\t__u32 nr_types;
+
+\tbtf = btf__parse(obj->btf ?: obj->path, NULL);'''
+assert a2 in s, 'anchor2 not found'
+s = s.replace(a2, b2, 1)
+a3 = '''\tnr  = btf__get_nr_types(btf);
+
+\t/*
+\t * Iterate all the BTF types and search for collected symbol IDs.
+\t */
+\tfor (type_id = 1; type_id <= nr; type_id++) {'''
+b3 = '''\tnr_types = btf__get_nr_types(btf);
+
+\t/*
+\t * Iterate all the BTF types and search for collected symbol IDs.
+\t */
+\tfor (type_id = 1; type_id <= nr_types; type_id++) {'''
+assert a3 in s, 'anchor3 not found'
+s = s.replace(a3, b3, 1)
+
+# 3) 重复类型名时保留第一个（较低）ID 并打印 WARN，不覆盖
+a4 = '''\t\tid = btf_id__find(root, str);
+\t\tif (id) {
+\t\t\tid->id = type_id;
+\t\t\t(*nr)--;
+\t\t}'''
+b4 = '''\t\tid = btf_id__find(root, str);
+\t\tif (id) {
+\t\t\tif (id->id) {
+\t\t\t\tpr_info("WARN: multiple IDs found for '%s': %d, %d - using %d\\n",
+\t\t\t\t\tstr, id->id, type_id, id->id);
+\t\t\t} else {
+\t\t\t\tid->id = type_id;
+\t\t\t\t(*nr)--;
+\t\t\t}
+\t\t}'''
+assert a4 in s, 'anchor4 not found'
+s = s.replace(a4, b4, 1)
+
+open(p, 'w').write(s)
+print('patched resolve_btfids: allow duplicate type names (backport of 6720869)')
+PY
 # 限制并行度到 2（build.sh 内部默认 MAKEFLAGS="-j$(nproc)"，4 路 clang + full LTO 容易 OOM）
 sed -i 's/-j$(nproc)/-j2/' "$WORK/build/build.sh"
 
@@ -208,9 +277,6 @@ export BUILD_NUMBER="$BUILD_NUMBER"
 #   - 原厂白名单比 AOSP 公开 KMI 列表大（还含 vendor_boot 模块所需 + 标准导出），
 #     裁剪会漏掉 prepare_creds 等 87 个 KSU 符号和 274 个厂商模块符号
 #   - 关掉后 AOSP 源码中所有 EXPORT_SYMBOL 全部保留（原厂导出集合的超集）
-# HERMETIC_TOOLCHAIN=0：官方默认 hermetic 模式会把 PATH 限制为只有 bash/git/perl/sh/tar
-#   + prebuilt，没有 /usr/bin/printf，也没有系统 libelf 头；M2 开 BTF 后 libbpf 特征检测
-#   需要 printf 与系统 libelf/zlib 开发包（workflow 已安装 libelf-dev zlib1g-dev）
 set +e
 BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full \
   HERMETIC_TOOLCHAIN=0 TRIM_NONLISTED_KMI=0 KMI_SYMBOL_LIST_STRICT_MODE=0 \
