@@ -109,7 +109,7 @@ jobs:
           for f in artifacts/* ci-out/*; do
             [ -f "$f" ] || continue
             sz=$(stat -c%s "$f")
-            if [ "$sz" -lt 1500000000 ]; then
+            if [ "$sz" -lt 314572800 ]; then
               gh release upload kmi-latest "$f" --clobber 2>&1 || echo "upload failed: $f"
             fi
           done

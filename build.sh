@@ -48,7 +48,32 @@ mkdir -p "$ART" "$CIOUT" "$WORK"
 
 # 全程输出写入 build.log（含早期失败），退出时把日志/错误现场落进 ci-out，
 # 保证即使脚本提前退出，workflow 也一定有文件可回传到 ci-artifacts 分支
-exec > >(tee -a "$ART/build.log") 2>&1
+#
+# 过滤 pahole(dwarves 1.22) 在 BTF 阶段对 clang12+LTO DWARF 的刷屏警告：
+#   ftype__recode_dwarf_types: couldn't find 0x... type for 0x... (formal_parameter)!
+# 这类行有上千万条，会把 build.log 顶到 800MB+：刷屏、拖慢 CI，还导致
+# ci-artifacts 的 git push 因单文件 >100MB 被 GitHub 拒绝。
+exec > >(awk '
+  BEGIN { dropped = 0; bytes = 0; capped = 0 }
+  {
+    if ($0 ~ /couldn.t find 0x[0-9a-f]+ type for 0x[0-9a-f]+/) {
+      dropped++
+      if (dropped % 200000 == 0) {
+        printf "\n[log-filter] 已折叠 %d 行 pahole DWARF 刷屏警告\n", dropped
+        fflush()
+      }
+      next
+    }
+    if (bytes > 60000000) {
+      if (!capped) { print "\n[log-filter] 日志已超过 60MB，后续输出不再记录"; capped = 1; fflush() }
+      next
+    }
+    print
+    bytes += length($0) + 1
+    fflush()
+  }
+  END { if (dropped) printf "\n[log-filter] 共折叠 %d 行 pahole DWARF 刷屏警告\n", dropped }
+' | tee -a "$ART/build.log") 2>&1
 collect() {
   local rc=$?
   [ -f "$ART/build.log" ] && cp -f "$ART/build.log" "$CIOUT/build.log" 2>/dev/null || true
