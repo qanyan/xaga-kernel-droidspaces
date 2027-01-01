@@ -1,0 +1,8 @@
+stage=M2
+source=https://github.com/aosp-mirror/kernel_common@4968e29b7f9287a83b91a18cb497dca5c34f8506
+manifest_branch=common-android12-5.10-2024-11
+expected_release=5.10.226-android12-9-00047-g4968e29b7f92-ab12786767
+clang=Android (7284624, based on r416183b) clang version 12.0.5 (https://android.googlesource.com/toolchain/llvm-project c935d99d7cf2016289302412d708641d52d2f7ee)
+image_sha256=f05cfaa65c170e20fda8ead91ba0eedb6b82da2e68a6d3a61310f04e871c8d11
+image_size=53031412
+built_at=2027-01-01T12:57:04Z
