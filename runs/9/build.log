@@ -1,0 +1,323 @@
+
+[1;36m==> [08:54:53] 阶段 = M2（目标版本串 5.10.226-android12-9-00047-g4968e29b7f92-ab12786767）[0m
+
+[1;36m==> [08:54:53] repo init（manifest 分支 common-android12-5.10-2024-11）[0m
+
+repo has been initialized in /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work
+精简 manifest: .repo/manifests/default.xml 移除项目数: 7
+
+[1;36m==> [08:54:55] repo sync（首次约 5–15 分钟）[0m
+
+[1;36m==> [08:54:55] repo sync 第 1 次[0m
+Finalizing sync state...
+repo sync has finished successfully.
+
+[1;36m==> [08:56:38] 拉取 kernel/common @ 4968e29b7f9287a83b91a18cb497dca5c34f8506[0m
+
+[1;36m==> [08:57:30] 源码 OK：4968e29b7f9287a83b91a18cb497dca5c34f8506 2024-12-11T21:50:47Z Revert "UPSTREAM: unicode: Don't special case ignorable code points"[0m
+
+[1;36m==> [08:57:30] M2：向 gki_defconfig 追加 CONFIG_DEBUG_INFO_BTF=y（其余不动）[0m
+patched build/build.sh: Module.symvers fallback
+/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/build.config.common:13:IN_KERNEL_MODULES=
+/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/build.config.aarch64:8:MAKE_GOALS="
+/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/build.config.gki.aarch64:5:MAKE_GOALS="${MAKE_GOALS}
+
+[1;36m==> [08:57:30] clang: Android (7284624, based on r416183b) clang version 12.0.5 (https://android.googlesource.com/toolchain/llvm-project c935d99d7cf2016289302412d708641d52d2f7ee)[0m
+
+[1;36m==> [08:57:30] 开始构建（build.config.gki.aarch64，LTO=full）[0m
+= Set default KERNEL_DIR: common
+= The final value for KERNEL_DIR: common
+========================================================
+= build config: /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/build.config.gki.aarch64
+. ${ROOT_DIR}/${KERNEL_DIR}/build.config.common
+. ${ROOT_DIR}/${KERNEL_DIR}/build.config.aarch64
+. ${ROOT_DIR}/${KERNEL_DIR}/build.config.gki
+
+MAKE_GOALS="${MAKE_GOALS}
+"
+
+ABI_DEFINITION=android/abi_gki_aarch64.xml
+TIDY_ABI=1
+KMI_SYMBOL_LIST=android/abi_gki_aarch64
+ADDITIONAL_KMI_SYMBOL_LISTS="
+android/abi_gki_aarch64_type_visibility
+android/abi_gki_aarch64_arg
+android/abi_gki_aarch64_core
+android/abi_gki_aarch64_db845c
+android/abi_gki_aarch64_exynos
+android/abi_gki_aarch64_exynosauto
+android/abi_gki_aarch64_fips140
+android/abi_gki_aarch64_galaxy
+android/abi_gki_aarch64_generic
+android/abi_gki_aarch64_hikey960
+android/abi_gki_aarch64_honor
+android/abi_gki_aarch64_imx
+android/abi_gki_aarch64_lenovo
+android/abi_gki_aarch64_moto
+android/abi_gki_aarch64_mtk
+android/abi_gki_aarch64_nothing
+android/abi_gki_aarch64_oplus
+android/abi_gki_aarch64_qcom
+android/abi_gki_aarch64_rockchip
+android/abi_gki_aarch64_unisoc
+android/abi_gki_aarch64_virtual_device
+android/abi_gki_aarch64_vivo
+android/abi_gki_aarch64_xiaomi
+android/abi_gki_aarch64_zebra
+android/abi_gki_aarch64_asus
+android/abi_gki_aarch64_transsion
+android/abi_gki_aarch64_tuxera
+"
+
+FILES="${FILES}
+"
+
+TRIM_NONLISTED_KMI=${TRIM_NONLISTED_KMI:-1}
+KMI_SYMBOL_LIST_STRICT_MODE=${KMI_SYMBOL_LIST_STRICT_MODE:-1}
+MODULES_ORDER=
+KMI_ENFORCED=1
+
+if [ -n "${GKI_DEFCONFIG_FRAGMENT}" ]; then
+source ${GKI_DEFCONFIG_FRAGMENT}
+fi
+
+PATH=/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/build/build-tools/path/linux-x86:/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/prebuilts-master/clang/host/linux-x86/clang-r416183b/bin:/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/prebuilts/gas/linux-x86:/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/host_tools
+
+========================================================
+ Setting up for build
++ cd common
++ make LLVM=1 LLVM_IAS=1 DEPMOD=depmod DTC=dtc O=/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common mrproper
+make[1]: Entering directory '/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common'
+rm -f ./crypto/fips140.ko.rela.*
+make[1]: Leaving directory '/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common'
++ set +x
++ cd common
++ make LLVM=1 LLVM_IAS=1 DEPMOD=depmod DTC=dtc O=/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common gki_defconfig
+make[1]: Entering directory '/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common'
+  GEN     Makefile
+  HOSTCC  scripts/basic/fixdep
+  HOSTCC  scripts/kconfig/conf.o
+  HOSTCC  scripts/kconfig/confdata.o
+  HOSTCC  scripts/kconfig/expr.o
+  LEX     scripts/kconfig/lexer.lex.c
+  YACC    scripts/kconfig/parser.tab.[ch]
+  HOSTCC  scripts/kconfig/preprocess.o
+  HOSTCC  scripts/kconfig/symbol.o
+  HOSTCC  scripts/kconfig/util.o
+  HOSTCC  scripts/kconfig/lexer.lex.o
+  HOSTCC  scripts/kconfig/parser.tab.o
+  HOSTLD  scripts/kconfig/conf
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common'
++ set +x
+========================================================
+ Modifying LTO mode to 'full'
++ '[' full = none ']'
++ '[' full = thin ']'
++ '[' full = full ']'
++ common/scripts/config --file /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/.config -e LTO_CLANG -d LTO_NONE -d LTO_CLANG_THIN -e LTO_CLANG_FULL -d THINLTO
++ cd /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common
++ make LLVM=1 LLVM_IAS=1 DEPMOD=depmod DTC=dtc O=/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common olddefconfig
+  GEN     Makefile
+#
+# configuration written to .config
+#
++ set +x
+========================================================
+ Copying abi definition to /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/dist/abi.xml
+~/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common ~/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work
+~/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work
+========================================================
+ Generating abi symbol list definition in /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/dist/abi_symbollist
+~/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common ~/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work
+~/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work
+========================================================
+ Building kernel
++ cd /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common
++ make O=/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common LLVM=1 LLVM_IAS=1 DEPMOD=depmod DTC=dtc Image
+  SYNC    include/config/auto.conf.cmd
+  GEN     Makefile
+  GEN     Makefile
+  WRAP    arch/arm64/include/generated/uapi/asm/kvm_para.h
+  WRAP    arch/arm64/include/generated/uapi/asm/errno.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ioctl.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ioctls.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ipcbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/msgbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/poll.h
+  WRAP    arch/arm64/include/generated/uapi/asm/resource.h
+  WRAP    arch/arm64/include/generated/uapi/asm/sembuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/shmbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/siginfo.h
+  WRAP    arch/arm64/include/generated/uapi/asm/socket.h
+  WRAP    arch/arm64/include/generated/uapi/asm/sockios.h
+  WRAP    arch/arm64/include/generated/uapi/asm/stat.h
+  WRAP    arch/arm64/include/generated/uapi/asm/swab.h
+  WRAP    arch/arm64/include/generated/uapi/asm/termbits.h
+  WRAP    arch/arm64/include/generated/uapi/asm/termios.h
+  HOSTCC  scripts/dtc/dtc.o
+  WRAP    arch/arm64/include/generated/uapi/asm/types.h
+  HOSTCC  scripts/dtc/flattree.o
+  UPD     include/config/kernel.release
+  WRAP    arch/arm64/include/generated/asm/early_ioremap.h
+  WRAP    arch/arm64/include/generated/asm/mcs_spinlock.h
+  WRAP    arch/arm64/include/generated/asm/qrwlock.h
+  WRAP    arch/arm64/include/generated/asm/qspinlock.h
+  WRAP    arch/arm64/include/generated/asm/set_memory.h
+  WRAP    arch/arm64/include/generated/asm/user.h
+  WRAP    arch/arm64/include/generated/asm/bugs.h
+  WRAP    arch/arm64/include/generated/asm/delay.h
+  WRAP    arch/arm64/include/generated/asm/div64.h
+  WRAP    arch/arm64/include/generated/asm/dma-mapping.h
+  WRAP    arch/arm64/include/generated/asm/dma.h
+  WRAP    arch/arm64/include/generated/asm/emergency-restart.h
+  WRAP    arch/arm64/include/generated/asm/hw_irq.h
+  WRAP    arch/arm64/include/generated/asm/irq_regs.h
+  HOSTCC  scripts/dtc/fstree.o
+  WRAP    arch/arm64/include/generated/asm/kdebug.h
+  WRAP    arch/arm64/include/generated/asm/kmap_types.h
+  WRAP    arch/arm64/include/generated/asm/local.h
+  WRAP    arch/arm64/include/generated/asm/local64.h
+  WRAP    arch/arm64/include/generated/asm/mm-arch-hooks.h
+  WRAP    arch/arm64/include/generated/asm/mmiowb.h
+  WRAP    arch/arm64/include/generated/asm/msi.h
+  WRAP    arch/arm64/include/generated/asm/serial.h
+  WRAP    arch/arm64/include/generated/asm/switch_to.h
+  WRAP    arch/arm64/include/generated/asm/trace_clock.h
+  WRAP    arch/arm64/include/generated/asm/unaligned.h
+  WRAP    arch/arm64/include/generated/asm/vga.h
+  HOSTCC  scripts/dtc/data.o
+  UPD     include/generated/uapi/linux/version.h
+  UPD     include/generated/utsrelease.h
+  HOSTCC  scripts/dtc/livetree.o
+  DESCEND  bpf/resolve_btfids
+  MKDIR     /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids//libbpf
+  HOSTCC   /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/fixdep.o
+  HOSTLD   /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/fixdep-in.o
+  LINK     /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/fixdep
+  MKDIR     /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids//libsubcmd
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/main.o
+  HOSTCC  scripts/dtc/treesource.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/rbtree.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/zalloc.o
+  HOSTCC  scripts/dtc/srcpos.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/string.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/ctype.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/str_error_r.o
+  LD       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/resolve_btfids-in.o
+  HOSTCC  scripts/dtc/checks.o
+  HOSTCC  scripts/dtc/util.o
+  LEX     scripts/dtc/dtc-lexer.lex.c
+  YACC    scripts/dtc/dtc-parser.tab.[ch]
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTLD  scripts/dtc/dtc
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/exec-cmd.o
+
+Auto-detecting system features:
+make[4]: printf: No such file or directory
+make[4]: printf: No such file or directory
+
+make[4]: printf: No such file or directory
+make[4]: printf: No such file or directory
+
+make[4]: printf: No such file or directory
+make[4]: printf: No such file or directory
+
+
+No libelf found
+make[4]: *** [Makefile:287: elfdep] Error 1
+make[3]: *** [Makefile:48: /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids//libbpf/libbpf.a] Error 2
+make[3]: *** Waiting for unfinished jobs....
+  HOSTCC  scripts/unifdef
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/help.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/pager.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/parse-options.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/run-command.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/sigchain.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/subcmd-config.o
+  HOSTCC  scripts/genksyms/genksyms.o
+  LD       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/libsubcmd-in.o
+  AR       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/libsubcmd.a
+make[2]: *** [Makefile:71: bpf/resolve_btfids] Error 2
+make[1]: *** [/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/Makefile:2053: tools/bpf/resolve_btfids] Error 2
+make[1]: *** Waiting for unfinished jobs....
+  YACC    scripts/genksyms/parse.tab.[ch]
+  LEX     scripts/genksyms/lex.lex.c
+  HOSTCC  scripts/genksyms/parse.tab.o
+  HOSTCC  scripts/selinux/genheaders/genheaders
+  HOSTCC  scripts/selinux/mdp/mdp
+  HOSTCC  scripts/genksyms/lex.lex.o
+  HOSTCC  scripts/kallsyms
+  HOSTCC  scripts/sorttable
+  HOSTLD  scripts/genksyms/genksyms
+  HOSTCC  scripts/asn1_compiler
+  HOSTCC  scripts/extract-cert
+make: *** [/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/Makefile:192: __sub-make] Error 2
+[ERR] 第 212 行失败（rc=2）：BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full TRIM_NONLISTED_KMI=0 KMI_SYMBOL_LIST_STRICT_MODE=0 build/build.sh
+
+[1;36m==> [08:57:42] build.sh 失败（rc=2），末尾 60 行：[0m
+  HOSTCC  scripts/dtc/treesource.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/rbtree.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/zalloc.o
+  HOSTCC  scripts/dtc/srcpos.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/string.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/ctype.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/str_error_r.o
+  LD       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/resolve_btfids-in.o
+  HOSTCC  scripts/dtc/checks.o
+  HOSTCC  scripts/dtc/util.o
+  LEX     scripts/dtc/dtc-lexer.lex.c
+  YACC    scripts/dtc/dtc-parser.tab.[ch]
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTLD  scripts/dtc/dtc
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/exec-cmd.o
+
+Auto-detecting system features:
+make[4]: printf: No such file or directory
+make[4]: printf: No such file or directory
+
+make[4]: printf: No such file or directory
+make[4]: printf: No such file or directory
+
+make[4]: printf: No such file or directory
+make[4]: printf: No such file or directory
+
+
+No libelf found
+make[4]: *** [Makefile:287: elfdep] Error 1
+make[3]: *** [Makefile:48: /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids//libbpf/libbpf.a] Error 2
+make[3]: *** Waiting for unfinished jobs....
+  HOSTCC  scripts/unifdef
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/help.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/pager.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/parse-options.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/run-command.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/sigchain.o
+  CC       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/subcmd-config.o
+  HOSTCC  scripts/genksyms/genksyms.o
+  LD       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/libsubcmd-in.o
+  AR       /home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/out/android12-5.10/common/tools/bpf/resolve_btfids/libsubcmd/libsubcmd.a
+make[2]: *** [Makefile:71: bpf/resolve_btfids] Error 2
+make[1]: *** [/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/Makefile:2053: tools/bpf/resolve_btfids] Error 2
+make[1]: *** Waiting for unfinished jobs....
+  YACC    scripts/genksyms/parse.tab.[ch]
+  LEX     scripts/genksyms/lex.lex.c
+  HOSTCC  scripts/genksyms/parse.tab.o
+  HOSTCC  scripts/selinux/genheaders/genheaders
+  HOSTCC  scripts/selinux/mdp/mdp
+  HOSTCC  scripts/genksyms/lex.lex.o
+  HOSTCC  scripts/kallsyms
+  HOSTCC  scripts/sorttable
+  HOSTLD  scripts/genksyms/genksyms
+  HOSTCC  scripts/asn1_compiler
+  HOSTCC  scripts/extract-cert
+make: *** [/home/runner/work/xaga-kernel-droidspaces/xaga-kernel-droidspaces/.work/common/Makefile:192: __sub-make] Error 2
+[ERR] 第 212 行失败（rc=2）：BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full TRIM_NONLISTED_KMI=0 KMI_SYMBOL_LIST_STRICT_MODE=0 build/build.sh
+
+[1;36m==> [08:57:42] build.sh 失败（rc=2），末尾 60 行：[0m
+
+[1;31m[FAIL] 内核构建失败，详见 artifacts/build.log[0m
