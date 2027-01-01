@@ -76,21 +76,29 @@ cd "$WORK"
 
 # 从 manifest 里删掉不需要的项目（尤其是 kernel/common —— 我们后面按精确 SHA 拉取）
 python3 - <<'PY'
+# 用 XML 解析器删除不需要的项目（注意 kernel/tests 是多行 <project>，不能按行删）
 import glob
-DROP = ('name="kernel/common"', 'name="kernel/tests"', 'name="platform/tools/tradefederation/prebuilts"',
-        'name="platform/prebuilts/asuite"', 'name="kernel/common-modules/virtual-device"',
-        'name="kernel/hikey-modules"', 'name="platform/system/tools/mkbootimg"')
+import xml.etree.ElementTree as ET
+DROP = {
+    "kernel/common",                 # 后面按精确 SHA 单独拉取
+    "kernel/tests",
+    "platform/tools/tradefederation/prebuilts",
+    "platform/prebuilts/asuite",
+    "kernel/common-modules/virtual-device",
+    "kernel/hikey-modules",
+    "platform/system/tools/mkbootimg",
+}
 for p in glob.glob('.repo/manifests/*.xml'):
-    s = open(p).read()
-    out = []
-    for line in s.splitlines(keepends=True):
-        if any(k in line for k in DROP) and '<project' in line:
-            continue
-        out.append(line)
-    s2 = ''.join(out)
-    if s2 != s:
-        open(p, 'w').write(s2)
-        print('精简 manifest:', p)
+    tree = ET.parse(p)
+    root = tree.getroot()
+    removed = 0
+    for proj in list(root):
+        if proj.tag == 'project' and proj.get('name') in DROP:
+            root.remove(proj)
+            removed += 1
+    if removed:
+        tree.write(p, encoding='utf-8', xml_declaration=True)
+        print('精简 manifest:', p, '移除项目数:', removed)
 PY
 
 log "repo sync（首次约 5–15 分钟）"
