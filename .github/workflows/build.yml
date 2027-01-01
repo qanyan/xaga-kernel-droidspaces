@@ -27,13 +27,16 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 腾出磁盘空间
+      - name: 腾出磁盘空间并建立 16G swap（防 full-LTO 链接 OOM 导致 runner 失联）
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
                       /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true
           sudo swapoff -a || true
           sudo rm -f /swapfile || true
+          sudo fallocate -l 16G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=16384
+          sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
           sudo docker image prune -af || true
+          free -h
           df -h /
 
       - name: 安装依赖
@@ -56,7 +59,7 @@ jobs:
           STAGE="${STAGE_INPUT:-$(cat configs/stage 2>/dev/null | tr -d '[:space:]')}"
           STAGE="${STAGE:-M1}"
           echo "本次阶段: STAGE=$STAGE"
-          # 注意：GitHub 连接器/API 写入的文件没有可执行位（mode 100644），必须用 bash 显式调用
+          # 注意：GitHub 连接器/API 写入的文件没有可执行位（mode 644），必须用 bash 显式调用
           STAGE="$STAGE" bash ./build.sh
           echo "STAGE=$STAGE" > ci-out/.stage
 

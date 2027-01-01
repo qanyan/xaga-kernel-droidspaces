@@ -144,6 +144,18 @@ fi
 # 外部脚本，裸环境会 command not found；去掉它（仅跳过一项配置一致性自检）
 sed -i 's/check_defconfig//' "$WORK/common/build.config.gki"
 
+# M1/M2 只需要 boot 里的 Image：去掉 modules / Image.lz4 目标并关闭 modules_install。
+# 原因：vendor 模块用原厂预编译的，编 in-tree modules 对验证 KMI 没用，还会显著增加
+# 4 核 16G runner 的峰值内存（run 5 就是在约 62 分钟时 runner OOM 失联）。
+sed -i 's/^IN_KERNEL_MODULES=.*/IN_KERNEL_MODULES=/' "$WORK/common/build.config.common"
+sed -i '/^modules$/d' "$WORK/common/build.config.aarch64"
+sed -i '/^Image\.lz4$/d' "$WORK/common/build.config.gki.aarch64"
+sed -i '/^arch\/arm64\/boot\/Image\.lz4$/d' "$WORK/common/build.config.gki.aarch64"
+sed -i 's/^MODULES_ORDER=.*/MODULES_ORDER=/' "$WORK/common/build.config.gki.aarch64"
+# 限制并行度到 2（build.sh 内部默认 MAKEFLAGS="-j$(nproc)"，4 路 clang + full LTO 容易 OOM）
+sed -i 's/-j$(nproc)/-j2/' "$WORK/build/build.sh"
+grep -n "MAKE_GOALS\|IN_KERNEL_MODULES\|MAKEFLAGS=" "$WORK/common/build.config.common" "$WORK/common/build.config.aarch64" "$WORK/common/build.config.gki.aarch64" 2>/dev/null | head -20 || true
+
 # -----------------------------------------------------------------------------
 # 4. 工具链：官方 prebuilt clang r416183b（原厂 Android clang 12.0.5）
 # -----------------------------------------------------------------------------
