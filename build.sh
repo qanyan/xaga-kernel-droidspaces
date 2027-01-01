@@ -204,8 +204,14 @@ export KBUILD_BUILD_HOST="build-host"
 export KBUILD_BUILD_TIMESTAMP="Wed Dec 11 21:50:47 UTC 2024"
 export BUILD_NUMBER="$BUILD_NUMBER"
 
+# 不裁剪导出符号：TRIM_NONLISTED_KMI=0 + KMI_SYMBOL_LIST_STRICT_MODE=0
+#   - 原厂白名单比 AOSP 公开 KMI 列表大（还含 vendor_boot 模块所需 + 标准导出），
+#     裁剪会漏掉 prepare_creds 等 87 个 KSU 符号和 274 个厂商模块符号
+#   - 关掉后 AOSP 源码中所有 EXPORT_SYMBOL 全部保留（原厂导出集合的超集）
 set +e
-BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full build/build.sh
+BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full \
+  TRIM_NONLISTED_KMI=0 KMI_SYMBOL_LIST_STRICT_MODE=0 \
+  build/build.sh
 RC=$?
 set -e
 if [ "$RC" -ne 0 ]; then
