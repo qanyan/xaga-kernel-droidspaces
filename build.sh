@@ -33,7 +33,7 @@ KERNEL_REPO="https://github.com/aosp-mirror/kernel_common.git"
 KERNEL_REPO_ALT="https://android.googlesource.com/kernel/common"
 LOCALVERSION_FIXED="-android12-9-00047-g4968e29b7f92"
 BUILD_NUMBER=12786767
-EXPECT_RELEASE="5.10.226-android12-9-00047-g4968e29b7f9287a83b91a18cb497dca5c34f8506"
+EXPECT_RELEASE="5.10.226-android12-9-00047-g4968e29b7f92-ab12786767"
 
 log()  { printf '\n\033[1;36m==> [%s] %s\033[0m\n' "$(date -u +%H:%M:%S)" "$*"; }
 die()  { printf '\n\033[1;31m[FAIL] %s\033[0m\n' "$*" >&2; exit 1; }
@@ -45,6 +45,18 @@ esac
 
 rm -rf "$ART" "$CIOUT" "$WORK"
 mkdir -p "$ART" "$CIOUT" "$WORK"
+
+# 全程输出写入 build.log（含早期失败），退出时把日志/错误现场落进 ci-out，
+# 保证即使脚本提前退出，workflow 也一定有文件可回传到 ci-artifacts 分支
+exec > >(tee -a "$ART/build.log") 2>&1
+collect() {
+  local rc=$?
+  [ -f "$ART/build.log" ] && cp -f "$ART/build.log" "$CIOUT/build.log" 2>/dev/null || true
+  echo "exit_code=$rc" > "$CIOUT/result.txt" 2>/dev/null || true
+  [ -f "$WORK/failed.cmd" ] && cp -f "$WORK/failed.cmd" "$CIOUT/failed.cmd" 2>/dev/null || true
+}
+trap collect EXIT
+trap 'echo "[ERR] 第 ${LINENO} 行失败（rc=$?）：$BASH_COMMAND" >&2; echo "line=${LINENO} rc=$? cmd=$BASH_COMMAND" > "$WORK/failed.cmd" 2>/dev/null || true' ERR
 
 log "阶段 = $STAGE（目标版本串 $EXPECT_RELEASE）"
 
@@ -153,9 +165,8 @@ export KBUILD_BUILD_TIMESTAMP="Wed Dec 11 21:50:47 UTC 2024"
 export BUILD_NUMBER="$BUILD_NUMBER"
 
 set +e
-BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full \
-  build/build.sh 2>&1 | tee "$ART/build.log"
-RC=${PIPESTATUS[0]}
+BUILD_CONFIG=common/build.config.gki.aarch64 LTO=full build/build.sh
+RC=$?
 set -e
 if [ "$RC" -ne 0 ]; then
   log "build.sh 失败（rc=$RC），末尾 60 行："
