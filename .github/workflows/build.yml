@@ -56,13 +56,25 @@ jobs:
           STAGE="${STAGE_INPUT:-$(cat configs/stage 2>/dev/null | tr -d '[:space:]')}"
           STAGE="${STAGE:-M1}"
           echo "本次阶段: STAGE=$STAGE"
-          STAGE="$STAGE" ./build.sh
+          # 注意：GitHub 连接器/API 写入的文件没有可执行位（mode 100644），必须用 bash 显式调用
+          STAGE="$STAGE" bash ./build.sh
           echo "STAGE=$STAGE" > ci-out/.stage
+
+      - name: 失败时把最后 10 行日志输出为注解（兜底排查）
+        if: failure()
+        run: |
+          if [ -f artifacts/build.log ]; then
+            tail -n 10 artifacts/build.log | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
 
       - name: 回传校验数据到 ci-artifacts 分支
         if: always()
         run: |
           set -e
+          mkdir -p ci-out
+          [ -n "$(ls -A ci-out 2>/dev/null)" ] || echo "empty ci-out（build.sh 未产出）" > ci-out/result.txt
           rm -rf .ciwork && mkdir .ciwork && cd .ciwork
           git init -q
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
