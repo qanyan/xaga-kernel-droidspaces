@@ -1,85 +1,66 @@
-# xaga GKI 容器内核编译套件
+# xaga GKI 内核（5.10.226，KMI 对齐版）
 
-## 目标
+Redmi Note 11T Pro / xaga（MT6895，澎湃 OS 2，原厂内核
+`5.10.226-android12-9-00047-g4968e29b7f92-ab12786767`）的可刷入内核构建套件。
 
-给 Redmi Note 11T Pro (xaga) 的**澎湃OS 2** (5.10.226 GKI) 补齐容器配置
-(`CGROUP_DEVICE` / `CGROUP_PIDS` / `USER_NS` 等)，编出可刷入的 boot-only 卡刷包。
+## 为什么改成这套构建方式
 
-## 为什么是 GKI boot-only
+上一版（自己 `make gki_defconfig` 直接编）刷入后 init 第一阶段卡死、无限重启。原因：
 
-你的 `/proc/version` 确认原厂内核是 `5.10.226-android12-9` GKI 内核，
-用 AOSP clang r416183b 编译。`/proc/cgroups` 显示缺 `devices` 和 `pids` 两个
-容器必需的 cgroup 控制器——这就是 Droidspaces 跑不了的原因。
+1. 没走 AOSP 官方 `build/build.sh`，没有生成 `abi_symbollist.raw`，而原厂 config 开着
+   `CONFIG_TRIM_UNUSED_KSYMS=y`，厂商模块需要但内核自身不用的导出符号
+   （`__cfi_slowpath`、`kasan_flag_enabled` 等）被裁掉；
+2. 原厂 vendor 模块的 `__versions` CRC 新内核对不上：
+   `mkp.ko: disagrees about version of symbol module_layout`。
 
-GKI 架构意味着：
-- 内核 Image 在 boot 分区
-- 608 个厂商模块在 vendor_dlkm 分区（独立于内核）
-- 只要 vermagic 匹配（同版本 + 同 LOCALVERSION），原厂模块照常加载
+本版做法（M1/M2 分级验证）：
 
-所以本方案**只编 boot 里的 Image.gz，不碰 vendor_dlkm**——比连模块一起换安全得多。
+- **源码**：`aosp-mirror/kernel_common @ 4968e29b7f9287a83b91a18cb497dca5c34f8506`
+  （提交时间 `2024-12-11T21:50:47Z` 与原厂 `#1 SMP PREEMPT Wed Dec 11 21:50:47 UTC 2024` 完全一致）
+- **构建**：AOSP 官方 `kernel/build`（`master-kernel-build-2021`）+ manifest
+  `common-android12-5.10-2024-11` + prebuilt clang `r416183b`（原厂 Android clang 12.0.5），
+  与原厂 config 里 `CONFIG_UNUSED_KSYMS_WHITELIST=/mnt/.../common-android12-5.10-2024-11/...` 的线索吻合
+- **配置**：M1 用 4968e29 自带的 `gki_defconfig` 原样构建，产出 `.config` 回传到
+  `ci-artifacts/runs/<run>/config` 与原厂 `/proc/config.gz` 逐项比对
+- **版本串**：`.scmversion` 固定 `-android12-9-00047-g4968e29b7f92` + `BUILD_NUMBER=12786767`
+  → `5.10.226-android12-9-00047-g4968e29b7f92-ab12786767`
+- **构建元信息**：`KBUILD_BUILD_USER=build-user` / `HOST=build-host` / timestamp 复刻原厂
 
-## 文件
+## 阶段
 
-```
-xaga-gki-containers/
-├── build.sh                         # 主编译脚本（GitHub Actions 自动调用）
-├── patches/
-│   ├── containers.fragment          # 容器配置片段（补 GKI defconfig 缺的项）
-│   └── anykernel/anykernel.sh       # boot-only AK3 脚本（不写 vendor_dlkm）
-├── .github/workflows/build.yml      # 云编译 workflow
-└── README.md
-```
+| 阶段 | 内容 |
+|---|---|
+| M1 | 基线：原厂源码原样 + 原样 gki_defconfig → 验证能开机 + 厂商模块全加载 |
+| M2 | M1 + `CONFIG_DEBUG_INFO_BTF=y`（只多 `.BTF` 段，不改生成代码） |
+| M3 | M2 + `SYSVIPC/POSIX_MQUEUE`（kABI padding，待 M2 通过后再加） |
+
+阶段由 `configs/stage` 决定（默认 `M1`），也可在 Actions 手动触发时传 `stage`。
 
 ## 怎么跑
 
-### 云编译（推荐，不需要 Linux）
+推送 `main` 即触发 Actions：`repo sync → 拉取 4968e29 → build/build.sh → 打包 →
+回传校验数据到 ci-artifacts 分支 → 上传 artifact`。
 
-1. 把这个目录里的**所有文件**（含 `.github/`）上传到你的 GitHub 仓库
-   `z-r-j-i/xaga-kernel-droidspaces`：
-   - 打开 https://github.com/z-r-j-i/xaga-kernel-droidspaces/upload/main
-   - 解压 `xaga-gki-upload.zip`，把所有文件拖进去
-   - **必须包含 `.github/workflows/build.yml`**
-   - 点 Commit changes
-2. 推送自动触发 Actions，约 30-50 分钟
-3. 编完后在 Actions → 对应 run → Artifacts 下载 `xaga-gki-kernel`
-4. 里面有 `xaga-gki-5.10.226-containers-日期.zip` —— 这就是卡刷包
+每次 run 的校验数据在分支 `ci-artifacts` 的 `runs/<run_number>/`：
+`config`、`vmlinux.symvers`、`kernel.release`、`selfcheck.txt`、`BUILD-INFO.txt`、`build.log`。
+本地用这份 `vmlinux.symvers` 对比手机原厂 222 个 `.ko` 的 `__versions` CRC 基线即可确认 KMI 一致。
 
-### 本地编译（Linux）
+Actions 产物（`xaga-kmi-kernel-<run>`）：
+- `xaga-gki-5.10.226-<STAGE>-<日期>.zip`：AnyKernel3 boot-only 卡刷包
+- `Image` / `Image.gz`
 
-```bash
-git clone <你的仓库>
-cd xaga-kernel-droidspaces
-./build.sh
-```
+## 刷入与回滚
 
-## 产物
+- 刷入：KernelFlasher / HorizonKernelFlasher 选 zip → 刷到当前槽（b）→ 重启
+- 回滚：`kernelsu_patched_20270101_023122.img`（sha256 `b21e0a33...`，原厂内核 + KSU LKM，
+  已验证可开机）随时可刷回
+- 只改 boot 内 Image，不碰 vendor_boot / vendor_dlkm / ramdisk
 
-- `xaga-gki-5.10.226-containers-日期.zip` —— AnyKernel3 boot-only 卡刷包
-- 只写 `/dev/block/by-name/boot_{a,b}`，不碰 `vendor_dlkm` / `vendor_boot`
-- 刷完原厂 608 个 `.ko` 照常加载（vermagic 完全匹配原厂）
+## 刷完验证
 
-## 刷入
-
-KernelFlasher → 选 zip → 刷写到 boot_a（或 boot_b，看当前槽位）
-
-刷完验证：
 ```sh
-cat /proc/cgroups    # 应该出现 devices 和 pids
-cat /proc/version    # 应该仍是 5.10.226-android12-9-00047-g4968e29b7f92-ab12786767
+uname -r                       # 5.10.226-android12-9-00047-g4968e29b7f92-ab12786767
+cat /proc/version
+dmesg | grep -iE "disagrees|Unknown symbol"   # 应为空
+ls /sys/kernel/btf/vmlinux     # M2 起存在
 ```
-
-## 回滚
-
-重新刷原厂 boot.img（从澎湃OS 2.0.12 官方包提取），或重刷完整 ROM。
-因为只改了 boot 分区，回滚就是刷回原厂 boot。
-
-## 关键设计决策
-
-| 决策 | 原因 |
-|---|---|
-| 用 AOSP android12-5.10 源码 | 你的内核是 GKI 原厂，不需要 MTK 厂商代码（在模块里） |
-| 锁定 5.10.226 | vermagic 必须与原厂完全一致，差一个 sublevel 模块就不加载 |
-| clang r416183b | 原厂 `/proc/version` 写的就是这个版本，工具链不同可能有 ABI 差异 |
-| `CONFIG_LOCALVERSION` 写死原厂串 | 这是 vermagic 的后半段，必须一字不差 |
-| boot-only AK3 | GKI 内核不需要换模块，boot-only 是最安全的刷法 |
-| 不加 CONFIG_KSU | 你的 SukiSU 是 LKM/APatch 运行时注入的，不依赖内核 CONFIG_KSU |
